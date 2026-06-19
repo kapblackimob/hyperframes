@@ -109,7 +109,7 @@ app.post('/render', async (req, res) => {
 
 // POST /render-to-minio
 app.post('/render-to-minio', async (req, res) => {
-  const { bucket = process.env.MINIO_BUCKET, keyPrefix = 'hyperframes', ...renderOpts } = req.body || {};
+  const { bucket = process.env.MINIO_BUCKET, keyPrefix = 'renders', ...renderOpts } = req.body || {};
   if (!process.env.MINIO_ENDPOINT) {
     return res.status(501).json({ error: 'MinIO not configured' });
   }
@@ -137,7 +137,7 @@ app.post('/render-to-minio', async (req, res) => {
   }
 });
 
-// MinIO upload (S3 SigV4)
+// MinIO upload (S3 SigV4 path-style)
 async function uploadToMinio({ buffer, bucket, objectKey, contentType }) {
   const endpoint = process.env.MINIO_ENDPOINT;
   const accessKey = process.env.MINIO_ACCESS_KEY;
@@ -145,9 +145,10 @@ async function uploadToMinio({ buffer, bucket, objectKey, contentType }) {
   const region = process.env.MINIO_REGION || 'us-east-1';
   const publicBase = process.env.MINIO_PUBLIC_BASE_URL || endpoint;
 
-  const url = new URL(`/${bucket}/${objectKey}`, endpoint);
-  const host = url.host;
-  const path = url.pathname;
+  const endpointUrl = new URL(endpoint);
+  const host = endpointUrl.host;
+  const path = `/${bucket}/${objectKey}`;
+  const fullUrl = `${endpoint.replace(/\/$/, '')}${path}`;
 
   const now = new Date();
   const amzDate = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -188,7 +189,9 @@ async function uploadToMinio({ buffer, bucket, objectKey, contentType }) {
 
   const authHeader = `AWS4-HMAC-SHA256 Credential=${accessKey}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 
-  const response = await fetch(url.toString(), {
+  console.log(`[minio] PUT ${fullUrl}`);
+
+  const response = await fetch(fullUrl, {
     method: 'PUT',
     headers: {
       'Authorization': authHeader,
@@ -196,16 +199,18 @@ async function uploadToMinio({ buffer, bucket, objectKey, contentType }) {
       'x-amz-content-sha256': payloadHash,
       'x-amz-date': amzDate,
       'Content-Length': String(buffer.length),
+      'Host': host,
     },
     body: buffer,
   });
 
   if (!response.ok) {
     const txt = await response.text();
-    throw new Error(`MinIO upload failed: ${response.status} ${txt}`);
+    throw new Error(`MinIO upload failed (${response.status}): ${txt.slice(0, 500)}`);
   }
 
-  return new URL(`/${bucket}/${objectKey}`, publicBase).toString();
+  const publicBaseClean = publicBase.replace(/\/$/, '');
+  return `${publicBaseClean}/${bucket}/${objectKey}`;
 }
 
 // Start
