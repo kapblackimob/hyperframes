@@ -1,0 +1,18 @@
+﻿{
+  "name": "kap-hyperframes-render",
+  "version": "1.0.0",
+  "description": "HyperFrames render service for KAP Black",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "hyperframes": "latest",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
