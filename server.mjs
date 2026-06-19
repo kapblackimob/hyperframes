@@ -61,7 +61,7 @@ async function renderHtml({ html, assets = {}, fps = 30, quality = 'standard', w
 
     const args = [
       'hyperframes', 'render',
-      inputPath,
+      workDir,
       '--output', outputPath,
       '--workers', String(workers),
       '--quality', String(quality),

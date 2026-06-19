@@ -9,8 +9,7 @@
   },
   "dependencies": {
     "express": "^4.21.1",
-    "hyperframes": "latest",
-    "ffmpeg-static": "^5.2.0"
+    "hyperframes": "latest"
   },
   "engines": {
     "node": ">=22"
